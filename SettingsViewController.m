@@ -99,11 +99,37 @@
             @"items": @[
                 @{@"title": @"Sauvegarder photo de profil", @"sub": @"Appui long sur l'avatar", @"key": @"save_profile", @"def": @YES, @"icon": @"person.crop.circle.fill", @"color": [UIColor systemCyanColor], @"type": @"switch"},
                 @{@"title": @"Copier infos du profil", @"sub": @"Copier la bio et le pseudo par appui long", @"key": @"copy_profile_information", @"def": @YES, @"icon": @"info.circle.fill", @"color": [UIColor systemBlueColor], @"type": @"switch"},
-                @{@"title": @"Étendre la bio", @"sub": @"Jusqu'à 222 caractères", @"key": @"extended_bio", @"def": @YES, @"icon": @"text.alignleft", @"color": [UIColor systemMintColor], @"type": @"switch"},
-                @{@"title": @"Étendre les commentaires", @"sub": @"Jusqu'à 240 caractères", @"key": @"extended_comment", @"def": @YES, @"icon": @"bubble.left.fill", @"color": [UIColor systemGreenColor], @"type": @"switch"}
+                              @{@"title": @"Étendre les commentaires", @"sub": @"Jusqu'à 240 caractères", @"key": @"extended_comment", @"def": @YES, @"icon": @"bubble.left.fill", @"color": [UIColor systemGreenColor], @"type": @"switch"}
+            ]
+        },
+        @{
+            @"header": @"Confirmations",
+            @"items": @[
+                @{@"title": @"Confirmer les J'aime", @"sub": @"Demander avant d'aimer une vidéo", @"key": @"like_confirm", @"def": @NO, @"icon": @"heart.fill", @"color": [UIColor systemPinkColor], @"type": @"switch"},
+                @{@"title": @"Confirmer J'aime commentaire", @"sub": @"Demander avant d'aimer un commentaire", @"key": @"like_comment_confirm", @"def": @NO, @"icon": @"hand.thumbsup.fill", @"color": [UIColor systemOrangeColor], @"type": @"switch"},
+                @{@"title": @"Confirmer Je n'aime pas", @"sub": @"Demander avant de disliker un commentaire", @"key": @"dislike_comment_confirm", @"def": @NO, @"icon": @"hand.thumbsdown.fill", @"color": [UIColor systemRedColor], @"type": @"switch"},
+                @{@"title": @"Confirmer l'abonnement", @"sub": @"Demander avant de suivre un compte", @"key": @"follow_confirm", @"def": @NO, @"icon": @"person.badge.plus.fill", @"color": [UIColor systemIndigoColor], @"type": @"switch"}
+            ]
+        },
+        @{
+            @"header": @"Pays & Région",
+            @"items": @[
+                @{@"title": @"Activer le changement de région", @"sub": @"Simuler un autre pays", @"key": @"en_region", @"def": @NO, @"icon": @"globe", @"color": [UIColor systemBlueColor], @"type": @"switch"},
+                @{@"title": @"Choisir le pays", @"sub": @"Sélectionner la région simulée", @"key": @"region_picker", @"def": @NO, @"icon": @"flag.fill", @"color": [UIColor systemGreenColor], @"type": @"region"}
+            ]
+        },
+        @{
+            @"header": @"Options Fake & Sécurité",
+            @"items": @[
+                @{@"title": @"Badge vérifié bleu (local)", @"sub": @"Afficher le badge sur votre profil", @"key": @"fake_verify", @"def": @NO, @"icon": @"checkmark.seal.fill", @"color": [UIColor systemBlueColor], @"type": @"switch"},
+                @{@"title": @"Activer compteurs Fake", @"sub": @"Modifier abonnés / abonnements", @"key": @"en_fake", @"def": @NO, @"icon": @"number.circle.fill", @"color": [UIColor systemPurpleColor], @"type": @"switch"},
+                @{@"title": @"Nombre d'abonnés (Followers)", @"sub": @"Appuyer pour définir", @"key": @"follower_count", @"def": @"", @"icon": @"person.2.fill", @"color": [UIColor systemTealColor], @"type": @"text"},
+                @{@"title": @"Nombre d'abonnements (Following)", @"sub": @"Appuyer pour définir", @"key": @"following_count", @"def": @"", @"icon": @"person.fill.checkmark", @"color": [UIColor systemCyanColor], @"type": @"text"},
+                @{@"title": @"Verrouillage (Padlock)", @"sub": @"Protéger TikTok avec FaceID / Code", @"key": @"padlock", @"def": @NO, @"icon": @"lock.fill", @"color": [UIColor systemYellowColor], @"type": @"switch"}
             ]
         }
     ];
+
 }
 
 - (void)closeMenu {
@@ -166,6 +192,31 @@
     NSDictionary *item = self.sections[section][@"items"][row];
     [[NSUserDefaults standardUserDefaults] setBool:sender.isOn forKey:item[@"key"]];
     [[NSUserDefaults standardUserDefaults] synchronize];
+}
+
+- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
+    [tableView deselectRowAtIndexPath:indexPath animated:YES];
+    NSDictionary *item = self.sections[indexPath.section][@"items"][indexPath.row];
+    NSString *type = item[@"type"];
+
+    if ([type isEqualToString:@"region"]) {
+        HatiktokRegionController *vc = [[HatiktokRegionController alloc] initWithStyle:UITableViewStyleInsetGrouped];
+        [self.navigationController pushViewController:vc animated:YES];
+    } else if ([type isEqualToString:@"text"]) {
+        UIAlertController *alert = [UIAlertController alertControllerWithTitle:item[@"title"] message:@"Entrez une valeur (laisser vide par défaut)" preferredStyle:UIAlertControllerStyleAlert];
+        [alert addTextFieldWithConfigurationHandler:^(UITextField *textField) {
+            textField.text = [[NSUserDefaults standardUserDefaults] stringForKey:item[@"key"]];
+            textField.keyboardType = UIKeyboardTypeDecimalPad;
+        }];
+        [alert addAction:[UIAlertAction actionWithTitle:@"Annuler" style:UIAlertActionStyleCancel handler:nil]];
+        [alert addAction:[UIAlertAction actionWithTitle:@"Enregistrer" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+            NSString *text = alert.textFields.firstObject.text;
+            [[NSUserDefaults standardUserDefaults] setObject:text forKey:item[@"key"]];
+            [[NSUserDefaults standardUserDefaults] synchronize];
+            [tableView reloadRowsAtIndexPaths:@[indexPath] withRowAnimation:UITableViewRowAnimationNone];
+        }]];
+        [self presentViewController:alert animated:YES completion:nil];
+    }
 }
 
 @end
